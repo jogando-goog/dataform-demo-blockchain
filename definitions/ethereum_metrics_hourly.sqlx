@@ -1,0 +1,22 @@
+config { 
+    type: "incremental",
+    uniqueKey: ["transaction_hour"],
+    bigquery: {
+        partitionBy: "DATE(transaction_hour)",
+        updatePartitionFilter:
+            "timestamp >= timestamp_sub(transaction_hour(), interval 24 hour)"
+  }
+}
+
+SELECT 
+  TIMESTAMP_TRUNC(block_timestamp, HOUR) as transaction_hour,
+  COUNT(*) AS amount_of_transactions,
+  SUM(gas) AS total_gas,
+  sum(value) as total_value
+FROM `bigquery-public-data.crypto_ethereum.transactions`
+${when(incremental(),
+   `WHERE block_timestamp >= (SELECT MAX(TIMESTAMP_TRUNC(transaction_hour, HOUR)) FROM ${self()})`,
+   `WHERE block_timestamp >= TIMESTAMP_TRUNC(TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 2 HOUR), HOUR)`
+  )
+}
+GROUP BY 1

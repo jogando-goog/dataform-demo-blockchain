@@ -4,7 +4,7 @@ config {
     bigquery: {
         partitionBy: "DATE(transaction_hour)",
         updatePartitionFilter:
-            "timestamp >= timestamp_sub(transaction_hour(), interval 24 hour)"
+            "transaction_hour >= timestamp_sub(transaction_hour, interval 24 hour)"
   }
 }
 
